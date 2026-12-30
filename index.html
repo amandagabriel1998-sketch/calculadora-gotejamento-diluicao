@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Gotejamento e Diluição — Modo Prova</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --error: #dc2626;
+      --warning: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --foreground: #f8fafc;
+        --muted-foreground: #94a3b8;
+        --primary: #38bdf8;
+        --primary-foreground: #0f172a;
+        --error: #f87171;
+        --warning: #fbbf24;
+      }
+    }
+    @keyframes drip {
+      0% { transform: translateY(-6px) scale(0.8); opacity: 0; }
+      20% { opacity: 1; }
+      75% { transform: translateY(14px) scale(1); opacity: 1; }
+      100% { transform: translateY(20px) scale(0.6); opacity: 0; }
+    }
+    .drip-anim {
+      animation: drip var(--drip-period, 1.5s) infinite ease-in;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-4xl mx-auto px-4 py-5 space-y-5">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold shrink-0">Rx</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">Calculadora de Gotejamento e Diluição</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Macrogotas, microgotas, regra de três e rediluição — ideal para estudar e salvar nos favoritos.
+        </p>
+      </div>
+
+      <!-- Modo Prova Toggle -->
+      <label class="flex items-center gap-2.5 cursor-pointer select-none px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] shrink-0 self-start sm:self-auto">
+        <input id="examModeToggle" type="checkbox" checked class="sr-only peer" />
+        <div class="relative w-9 h-5 rounded-full bg-[var(--muted-foreground)]/30 peer-checked:bg-[var(--primary)] transition-colors">
+          <div id="examModeKnob" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform translate-x-4"></div>
+        </div>
+        <div class="leading-tight">
+          <div class="text-xs font-semibold">Modo Prova</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Passo a passo</div>
+        </div>
+      </label>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1" role="tablist">
+      <button data-tab="gotejamento" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]" role="tab" aria-selected="true">
+        Gotejamento
+      </button>
+      <button data-tab="diluicao" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90" role="tab" aria-selected="false">
+        Regra de Três / Diluição
+      </button>
+      <button data-tab="rediluicao" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90" role="tab" aria-selected="false">
+        Rediluição (C₁·V₁)
+      </button>
+      <button data-tab="salvos" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90" role="tab" aria-selected="false">
+        Salvos &amp; Fórmulas <span id="savedCount" class="ml-1 opacity-80">(0)</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: GOTEJAMENTO -->
+    <section id="panel-gotejamento" class="tab-panel space-y-4">
+      <!-- Presets -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] mr-1">Exemplos:</span>
+        <button data-preset-drip="500,6,h" class="preset-drip px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">SF 0,9% 500 mL / 6h</button>
+        <button data-preset-drip="1000,8,h" class="preset-drip px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">SG 5% 1000 mL / 8h</button>
+        <button data-preset-drip="100,30,m" class="preset-drip px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">ATB 100 mL / 30 min</button>
+        <button data-preset-drip="250,40,m" class="preset-drip px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">250 mL / 40 min</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- Inputs -->
+        <div class="md:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <h2 class="text-sm font-semibold">Dados da prescrição</h2>
+
+          <div class="space-y-1.5">
+            <label for="dripVolume" class="block text-xs font-medium text-[var(--muted-foreground)]">Volume total (mL)</label>
+            <input id="dripVolume" type="number" min="1" step="any" value="500" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="dripTime" class="block text-xs font-medium text-[var(--muted-foreground)]">Tempo de infusão</label>
+            <div class="flex gap-2">
+              <input id="dripTime" type="number" min="0.1" step="any" value="6" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+              <div class="flex rounded-lg border border-[var(--border)] overflow-hidden shrink-0">
+                <button id="unitHours" class="px-3 py-2 text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors">Horas</button>
+                <button id="unitMinutes" class="px-3 py-2 text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] transition-colors">Min</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="saveDripBtn" class="w-full py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-semibold transition-colors">
+            ★ Salvar este cálculo
+          </button>
+        </div>
+
+        <!-- Results -->
+        <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 content-start">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Macrogotas</div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span id="resMacro" class="text-3xl font-bold tabular-nums text-[var(--primary)]">28</span>
+              <span class="text-xs text-[var(--muted-foreground)]">gts/min</span>
+            </div>
+            <div id="resMacroExact" class="mt-1 text-xs text-[var(--muted-foreground)] tabular-nums">Exato: 27,78</div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Microgotas</div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span id="resMicro" class="text-3xl font-bold tabular-nums text-[var(--foreground)]">83</span>
+              <span class="text-xs text-[var(--muted-foreground)]">mgts/min</span>
+            </div>
+            <div id="resMicroExact" class="mt-1 text-xs text-[var(--muted-foreground)] tabular-nums">Exato: 83,33</div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Bomba (BI)</div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span id="resRate" class="text-3xl font-bold tabular-nums text-[var(--foreground)]">83,3</span>
+              <span class="text-xs text-[var(--muted-foreground)]">mL/h</span>
+            </div>
+            <div class="mt-1 text-xs text-[var(--muted-foreground)]">Vazão contínua</div>
+          </div>
+
+          <!-- Drop Simulator -->
+          <div class="sm:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-2xl px-4 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative w-8 h-10 flex items-center justify-center rounded-lg bg-[var(--background)] border border-[var(--border)] overflow-hidden shrink-0">
+                <svg id="dropIcon" class="w-4 h-4 text-[var(--primary)] drip-anim" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold">Ritmo visual do gotejamento</div>
+                <div id="dripIntervalText" class="text-xs text-[var(--muted-foreground)] tabular-nums">1 macrogota a cada 2,1 segundos</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xs px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">1 mL = 20 gts = 60 mgts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modo Prova Card (Gotejamento) -->
+      <div id="examDripBox" class="bg-[var(--card)] border border-[var(--primary)]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+            Modo Prova — Passo a Passo do Gotejamento
+          </h3>
+          <span id="examDripBadge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Fórmula em horas</span>
+        </div>
+        <div id="examDripSteps" class="space-y-3 text-xs leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DILUIÇÃO / REGRA DE TRÊS -->
+    <section id="panel-diluicao" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] mr-1">Exemplos:</span>
+        <button data-preset-dil="500,mg,1,g,10" class="preset-dil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">Ceftriaxona 500 mg (1 g / 10 mL)</button>
+        <button data-preset-dil="750,mg,500,mg,1" class="preset-dil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">Dipirona 750 mg (500 mg / mL)</button>
+        <button data-preset-dil="2500,UI,5000,UI,1" class="preset-dil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">Heparina 2.500 UI (5.000 UI / mL)</button>
+        <button data-preset-dil="250,mcg,0.5,mg,2" class="preset-dil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">250 mcg (0,5 mg / 2 mL)</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <h2 class="text-sm font-semibold">Regra de três simples</h2>
+
+          <div class="space-y-1.5">
+            <label for="dilPM" class="block text-xs font-medium text-[var(--muted-foreground)]">Prescrição médica (PM — o que eu quero)</label>
+            <div class="flex gap-2">
+              <input id="dilPM" type="number" min="0.0001" step="any" value="500" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+              <select id="dilPMUnit" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                <option value="mg" selected>mg</option>
+                <option value="g">g</option>
+                <option value="mcg">mcg</option>
+                <option value="UI">UI</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="dilDisp" class="block text-xs font-medium text-[var(--muted-foreground)]">Apresentação disponível (o que eu tenho)</label>
+            <div class="flex gap-2">
+              <input id="dilDisp" type="number" min="0.0001" step="any" value="1" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+              <select id="dilDispUnit" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                <option value="g" selected>g</option>
+                <option value="mg">mg</option>
+                <option value="mcg">mcg</option>
+                <option value="UI">UI</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="dilVol" class="block text-xs font-medium text-[var(--muted-foreground)]">Em quanto volume está diluído / ampola (mL)</label>
+            <input id="dilVol" type="number" min="0.01" step="any" value="10" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+
+          <button id="saveDilBtn" class="w-full py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-semibold transition-colors">
+            ★ Salvar este cálculo
+          </button>
+        </div>
+
+        <!-- Result -->
+        <div class="md:col-span-6 flex flex-col gap-3">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 flex-1 flex flex-col justify-center">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Volume a aspirar / administrar</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="resDilVol" class="text-4xl font-bold tabular-nums text-[var(--primary)]">5</span>
+              <span class="text-base text-[var(--muted-foreground)] font-medium">mL</span>
+            </div>
+            <div id="resDilNote" class="mt-3 text-xs text-[var(--muted-foreground)]">
+              Aspire <strong class="text-[var(--foreground)]">5 mL</strong> da solução preparada para obter 500 mg.
+            </div>
+            <div id="resDilError" class="hidden mt-3 text-xs px-3 py-2 rounded-lg bg-[var(--error)]/10 text-[var(--error)] border border-[var(--error)]/30">
+              Unidades incompatíveis! Use a mesma família de unidade (g, mg, mcg) ou UI com UI.
+            </div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 text-xs text-[var(--muted-foreground)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Conversão rápida de massa</div>
+            <div>1 g = 1.000 mg &nbsp;|&nbsp; 1 mg = 1.000 mcg &nbsp;|&nbsp; 1 g = 1.000.000 mcg</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modo Prova Card (Diluição) -->
+      <div id="examDilBox" class="bg-[var(--card)] border border-[var(--primary)]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+            Modo Prova — Passo a Passo da Regra de Três
+          </h3>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Multiplicação cruzada</span>
+        </div>
+        <div id="examDilSteps" class="space-y-3 text-xs leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REDILUIÇÃO (C1*V1 = C2*V2) -->
+    <section id="panel-rediluicao" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] mr-1">Exemplos:</span>
+        <button data-preset-redil="20,0.9,100" class="preset-redil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">NaCl 20% → 0,9% (100 mL)</button>
+        <button data-preset-redil="50,10,500" class="preset-redil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">Glicose 50% → 10% (500 mL)</button>
+        <button data-preset-redil="10,5,250" class="preset-redil px-2.5 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors">Solução 10% → 5% (250 mL)</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <h2 class="text-sm font-semibold">Fórmula de diluição (C₁ · V₁ = C₂ · V₂)</h2>
+
+          <div class="space-y-1.5">
+            <label for="redilC1" class="block text-xs font-medium text-[var(--muted-foreground)]">Concentração disponível — C₁ (%)</label>
+            <input id="redilC1" type="number" min="0.01" step="any" value="20" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="redilC2" class="block text-xs font-medium text-[var(--muted-foreground)]">Concentração desejada — C₂ (%)</label>
+            <input id="redilC2" type="number" min="0.01" step="any" value="0.9" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="redilV2" class="block text-xs font-medium text-[var(--muted-foreground)]">Volume final desejado — V₂ (mL)</label>
+            <input id="redilV2" type="number" min="1" step="any" value="100" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-sm font-medium tabular-nums focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+        </div>
+
+        <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Solução concentrada (V₁)</div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span id="resRedilV1" class="text-3xl font-bold tabular-nums text-[var(--primary)]">4,5</span>
+              <span class="text-xs text-[var(--muted-foreground)]">mL</span>
+            </div>
+            <div class="mt-1 text-xs text-[var(--muted-foreground)]">Retirar da ampola/frasco C₁</div>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4">
+            <div class="text-xs font-medium text-[var(--muted-foreground)]">Diluente (AD / SF)</div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span id="resRedilDil" class="text-3xl font-bold tabular-nums text-[var(--foreground)]">95,5</span>
+              <span class="text-xs text-[var(--muted-foreground)]">mL</span>
+            </div>
+            <div class="mt-1 text-xs text-[var(--muted-foreground)]">Completar até V₂</div>
+          </div>
+
+          <div id="resRedilWarn" class="hidden sm:col-span-2 text-xs px-3 py-2 rounded-lg bg-[var(--warning)]/10 text-[var(--warning)] border border-[var(--warning)]/30">
+            Para diluir, a concentração disponível (C₁) precisa ser maior que a desejada (C₂).
+          </div>
+        </div>
+      </div>
+
+      <!-- Modo Prova Card (Rediluição) -->
+      <div id="examRedilBox" class="bg-[var(--card)] border border-[var(--primary)]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+            Modo Prova — Passo a Passo da Rediluição
+          </h3>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">C₁ · V₁ = C₂ · V₂</span>
+        </div>
+        <div id="examRedilSteps" class="space-y-3 text-xs leading-relaxed"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SALVOS & FÓRMULAS -->
+    <section id="panel-salvos" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Seus cálculos favoritos</h2>
+          <button id="clearSavedBtn" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors">Limpar tudo</button>
+        </div>
+        <div id="savedList" class="space-y-2 text-xs text-[var(--muted-foreground)]">
+          Nenhum cálculo salvo ainda. Clique em "★ Salvar este cálculo" em qualquer aba.
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Resumo de fórmulas para prova</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Macrogotas (gts/min)</div>
+            <div class="font-mono">Horas: V ÷ (T × 3)</div>
+            <div class="font-mono">Minutos: (V × 20) ÷ T</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Microgotas (mgts/min)</div>
+            <div class="font-mono">Horas: V ÷ T</div>
+            <div class="font-mono">Minutos: (V × 60) ÷ T</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Bomba de Infusão (mL/h)</div>
+            <div class="font-mono">V ÷ T (em horas)</div>
+            <div class="text-[var(--muted-foreground)]">Mesmo número de microgotas/min</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+            <div class="font-semibold text-[var(--foreground)]">Arredondamento</div>
+            <div>Decimal ≥ 0,5 → arredonda para cima</div>
+            <div>Decimal &lt; 0,5 → mantém o inteiro</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Disclaimer -->
+    <footer class="pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] text-center">
+      Ferramenta educacional de apoio ao estudo. Sempre confira os cálculos medicamentosos com a prescrição e os protocolos institucionais antes de administrar.
+    </footer>
+  </div>
+
+  <script>
+    const fmt = (n, d = 2) => {
+      if (!isFinite(n)) return '—';
+      return n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: d });
+    };
+
+    const roundDrop = (val) => Math.round(val);
+
+    // State
+    let dripUnit = 'h';
+    let examMode = true;
+    let savedItems = [];
+    try {
+      savedItems = JSON.parse(localStorage.getItem('calc_enf_saved') || '[]');
+    } catch (_) {
+      savedItems = [];
+    }
+
+    // Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    function switchTab(tab) {
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.setAttribute('aria-selected', active);
+        btn.className = active
+          ? 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:opacity-90';
+      });
+      tabPanels.forEach(p => {
+        p.classList.toggle('hidden', p.id !== `panel-${tab}`);
+      });
+    }
+
+    tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    // Exam Mode Toggle
+    const examToggle = document.getElementById('examModeToggle');
+    const examKnob = document.getElementById('examModeKnob');
+    function updateExamModeUI() {
+      examMode = examToggle.checked;
+      examKnob.classList.toggle('translate-x-4', examMode);
+      examKnob.classList.toggle('translate-x-0', !examMode);
+      document.getElementById('examDripBox').classList.toggle('hidden', !examMode);
+      document.getElementById('examDilBox').classList.toggle('hidden', !examMode);
+      document.getElementById('examRedilBox').classList.toggle('hidden', !examMode);
+    }
+    examToggle.addEventListener('change', updateExamModeUI);
+
+    // Drip Calculator
+    const dripVolume = document.getElementById('dripVolume');
+    const dripTime = document.getElementById('dripTime');
+    const unitHoursBtn = document.getElementById('unitHours');
+    const unitMinutesBtn = document.getElementById('unitMinutes');
+
+    function setDripUnit(u) {
+      dripUnit = u;
+      unitHoursBtn.className = u === 'h'
+        ? 'px-3 py-2 text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors'
+        : 'px-3 py-2 text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] transition-colors';
+      unitMinutesBtn.className = u === 'm'
+        ? 'px-3 py-2 text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors'
+        : 'px-3 py-2 text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] transition-colors';
+      calcDrip();
+    }
+
+    unitHoursBtn.addEventListener('click', () => setDripUnit('h'));
+    unitMinutesBtn.addEventListener('click', () => setDripUnit('m'));
+
+    function calcDrip() {
+      const v = parseFloat(dripVolume.value);
+      const t = parseFloat(dripTime.value);
+      if (!(v > 0) || !(t > 0)) return;
+
+      let macroExact, microExact, rateMlH;
+      if (dripUnit === 'h') {
+        macroExact = v / (t * 3);
+        microExact = v / t;
+        rateMlH = v / t;
+      } else {
+        macroExact = (v * 20) / t;
+        microExact = (v * 60) / t;
+        rateMlH = (v * 60) / t;
+      }
+
+      const macroRounded = roundDrop(macroExact);
+      const microRounded = roundDrop(microExact);
+
+      document.getElementById('resMacro').textContent = macroRounded;
+      document.getElementById('resMacroExact').textContent = `Exato: ${fmt(macroExact, 2)}`;
+      document.getElementById('resMicro').textContent = microRounded;
+      document.getElementById('resMicroExact').textContent = `Exato: ${fmt(microExact, 2)}`;
+      document.getElementById('resRate').textContent = fmt(rateMlH, 1);
+
+      // Visual drip simulator
+      const secPerDrop = macroRounded > 0 ? 60 / macroRounded : 2;
+      const clampedPeriod = Math.max(0.25, Math.min(4, secPerDrop));
+      document.getElementById('dropIcon').style.setProperty('--drip-period', `${clampedPeriod}s`);
+      document.getElementById('dripIntervalText').textContent =
+        macroRounded > 0
+          ? `1 macrogota a cada ${fmt(secPerDrop, 1)} segundos`
+          : 'Informe valores válidos';
+
+      // Exam Mode Steps
+      const badge = document.getElementById('examDripBadge');
+      const stepsEl = document.getElementById('examDripSteps');
+      if (dripUnit === 'h') {
+        badge.textContent = 'Fórmula em horas';
+        const denom = t * 3;
+        const macroFrac = macroExact - Math.floor(macroExact);
+        const ruleText = macroFrac >= 0.5
+          ? `como a parte decimal (${fmt(macroFrac, 2)}) é ≥ 0,5, arredonda para cima.`
+          : `como a parte decimal (${fmt(macroFrac, 2)}) é < 0,5, mantém o número inteiro.`;
+        stepsEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">1. Macrogotas (gts/min)</div>
+            <div class="font-mono">gts/min = V ÷ (T × 3)</div>
+            <div class="font-mono">gts/min = ${fmt(v)} ÷ (${fmt(t)} × 3) = ${fmt(v)} ÷ ${fmt(denom)} = <strong>${fmt(macroExact, 2)}</strong></div>
+            <div class="text-[var(--muted-foreground)] mt-1">Arredondamento: ${ruleText} Resultado: <strong class="text-[var(--foreground)]">${macroRounded} gts/min</strong>.</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">2. Microgotas (mgts/min) e Bomba (mL/h)</div>
+            <div class="font-mono">mgts/min = V ÷ T = ${fmt(v)} ÷ ${fmt(t)} = <strong>${fmt(microExact, 2)}</strong> → <strong class="text-[var(--foreground)]">${microRounded} mgts/min</strong></div>
+            <div class="text-[var(--muted-foreground)] mt-1">Dica de prova: microgotas é sempre igual a <strong>3 × macrogotas</strong> (${fmt(macroExact, 1)} × 3 ≈ ${microRounded}) e numericamente igual a <strong>mL/h</strong> (${fmt(rateMlH, 1)} mL/h).</div>
+          </div>
+        `;
+      } else {
+        badge.textContent = 'Fórmula em minutos';
+        const numMacro = v * 20;
+        const numMicro = v * 60;
+        stepsEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">1. Macrogotas (gts/min)</div>
+            <div class="font-mono">gts/min = (V × 20) ÷ T(min)</div>
+            <div class="font-mono">gts/min = (${fmt(v)} × 20) ÷ ${fmt(t)} = ${fmt(numMacro)} ÷ ${fmt(t)} = <strong>${fmt(macroExact, 2)}</strong> → <strong class="text-[var(--foreground)]">${macroRounded} gts/min</strong></div>
+            <div class="text-[var(--muted-foreground)] mt-1">Por que × 20? Porque <strong>1 mL = 20 macrogotas</strong>.</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">2. Microgotas (mgts/min)</div>
+            <div class="font-mono">mgts/min = (V × 60) ÷ T(min)</div>
+            <div class="font-mono">mgts/min = (${fmt(v)} × 60) ÷ ${fmt(t)} = ${fmt(numMicro)} ÷ ${fmt(t)} = <strong>${fmt(microExact, 2)}</strong> → <strong class="text-[var(--foreground)]">${microRounded} mgts/min</strong></div>
+            <div class="text-[var(--muted-foreground)] mt-1">Por que × 60? Porque <strong>1 mL = 60 microgotas</strong>.</div>
+          </div>
+        `;
+      }
+    }
+
+    dripVolume.addEventListener('input', calcDrip);
+    dripTime.addEventListener('input', calcDrip);
+
+    document.querySelectorAll('.preset-drip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [v, t, u] = btn.dataset.presetDrip.split(',');
+        dripVolume.value = v;
+        dripTime.value = t;
+        setDripUnit(u);
+      });
+    });
+
+    // Dilution / Rule of Three
+    const dilPM = document.getElementById('dilPM');
+    const dilPMUnit = document.getElementById('dilPMUnit');
+    const dilDisp = document.getElementById('dilDisp');
+    const dilDispUnit = document.getElementById('dilDispUnit');
+    const dilVol = document.getElementById('dilVol');
+
+    const unitFactorToMg = { g: 1000, mg: 1, mcg: 0.001 };
+
+    function calcDil() {
+      const pm = parseFloat(dilPM.value);
+      const disp = parseFloat(dilDisp.value);
+      const vol = parseFloat(dilVol.value);
+      const uPM = dilPMUnit.value;
+      const uDisp = dilDispUnit.value;
+      const errEl = document.getElementById('resDilError');
+      const stepsEl = document.getElementById('examDilSteps');
+
+      if (!(pm > 0) || !(disp > 0) || !(vol > 0)) return;
+
+      const isMassPM = uPM in unitFactorToMg;
+      const isMassDisp = uDisp in unitFactorToMg;
+      const compatible = (isMassPM && isMassDisp) || (uPM === 'UI' && uDisp === 'UI');
+
+      if (!compatible) {
+        errEl.classList.remove('hidden');
+        document.getElementById('resDilVol').textContent = '—';
+        document.getElementById('resDilNote').textContent = '';
+        stepsEl.innerHTML = `<div class="text-[var(--error)]">Escolha unidades compatíveis (ex.: g com mg, mg com mcg, ou UI com UI).</div>`;
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      let pmConv = pm;
+      let dispConv = disp;
+      let targetUnit = uPM;
+      let conversionStep = '';
+
+      if (uPM !== uDisp) {
+        // Convert both to mg for clarity
+        pmConv = pm * unitFactorToMg[uPM];
+        dispConv = disp * unitFactorToMg[uDisp];
+        targetUnit = 'mg';
+        conversionStep = `
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="font-semibold text-[var(--foreground)] mb-1">1. Converter para a mesma unidade (mg)</div>
+            <div class="font-mono">PM: ${fmt(pm, 4)} ${uPM} = <strong>${fmt(pmConv, 4)} mg</strong></div>
+            <div class="font-mono">Disponível: ${fmt(disp, 4)} ${uDisp} = <strong>${fmt(dispConv, 4)} mg</strong></div>
+          </div>
+        `;
+      }
+
+      const x = (pmConv * vol) / dispConv;
+      const xStr = fmt(x, 2);
+
+      document.getElementById('resDilVol').textContent = xStr;
+      document.getElementById('resDilNote').innerHTML =
+        `Aspire <strong class="text-[var(--foreground)]">${xStr} mL</strong> da solução para administrar ${fmt(pm, 4)} ${uPM}.`;
+
+      const stepOffset = conversionStep ? 2 : 1;
+      stepsEl.innerHTML = `
+        ${conversionStep}
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">${stepOffset}. Montar a regra de três</div>
+          <div class="font-mono">${fmt(dispConv, 4)} ${targetUnit} ———— ${fmt(vol, 2)} mL</div>
+          <div class="font-mono">${fmt(pmConv, 4)} ${targetUnit} ———— X mL</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">${stepOffset + 1}. Multiplicar cruzado e isolar o X</div>
+          <div class="font-mono">${fmt(dispConv, 4)} · X = ${fmt(pmConv, 4)} × ${fmt(vol, 2)}</div>
+          <div class="font-mono">X = ${fmt(pmConv * vol, 4)} ÷ ${fmt(dispConv, 4)} = <strong class="text-[var(--foreground)]">${xStr} mL</strong></div>
+        </div>
+      `;
+    }
+
+    [dilPM, dilPMUnit, dilDisp, dilDispUnit, dilVol].forEach(el => {
+      el.addEventListener('input', calcDil);
+      el.addEventListener('change', calcDil);
+    });
+
+    document.querySelectorAll('.preset-dil').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [pm, uPM, disp, uDisp, vol] = btn.dataset.presetDil.split(',');
+        dilPM.value = pm;
+        dilPMUnit.value = uPM;
+        dilDisp.value = disp;
+        dilDispUnit.value = uDisp;
+        dilVol.value = vol;
+        calcDil();
+      });
+    });
+
+    // Redilution C1*V1 = C2*V2
+    const redilC1 = document.getElementById('redilC1');
+    const redilC2 = document.getElementById('redilC2');
+    const redilV2 = document.getElementById('redilV2');
+
+    function calcRedil() {
+      const c1 = parseFloat(redilC1.value);
+      const c2 = parseFloat(redilC2.value);
+      const v2 = parseFloat(redilV2.value);
+      const warn = document.getElementById('resRedilWarn');
+      const stepsEl = document.getElementById('examRedilSteps');
+
+      if (!(c1 > 0) || !(c2 > 0) || !(v2 > 0)) return;
+
+      const v1 = (c2 * v2) / c1;
+      const dil = v2 - v1;
+
+      if (c1 <= c2) {
+        warn.classList.remove('hidden');
+        document.getElementById('resRedilV1').textContent = '—';
+        document.getElementById('resRedilDil').textContent = '—';
+        stepsEl.innerHTML = `<div class="text-[var(--warning)]">A concentração inicial (C₁) deve ser maior que a desejada (C₂) para uma diluição.</div>`;
+        return;
+      }
+
+      warn.classList.add('hidden');
+      document.getElementById('resRedilV1').textContent = fmt(v1, 2);
+      document.getElementById('resRedilDil').textContent = fmt(dil, 2);
+
+      stepsEl.innerHTML = `
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">1. Aplicar a fórmula C₁ · V₁ = C₂ · V₂</div>
+          <div class="font-mono">${fmt(c1)} · V₁ = ${fmt(c2)} × ${fmt(v2)}</div>
+          <div class="font-mono">V₁ = ${fmt(c2 * v2, 2)} ÷ ${fmt(c1)} = <strong class="text-[var(--foreground)]">${fmt(v1, 2)} mL</strong> (solução concentrada)</div>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">2. Calcular o volume de diluente</div>
+          <div class="font-mono">Diluente = V₂ − V₁ = ${fmt(v2)} − ${fmt(v1, 2)} = <strong class="text-[var(--foreground)]">${fmt(dil, 2)} mL</strong></div>
+        </div>
+      `;
+    }
+
+    [redilC1, redilC2, redilV2].forEach(el => el.addEventListener('input', calcRedil));
+    document.querySelectorAll('.preset-redil').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [c1, c2, v2] = btn.dataset.presetRedil.split(',');
+        redilC1.value = c1;
+        redilC2.value = c2;
+        redilV2.value = v2;
+        calcRedil();
+      });
+    });
+
+    // Save Favorites
+    function renderSaved() {
+      const list = document.getElementById('savedList');
+      document.getElementById('savedCount').textContent = `(${savedItems.length})`;
+      if (savedItems.length === 0) {
+        list.innerHTML = 'Nenhum cálculo salvo ainda. Clique em "★ Salvar este cálculo" em qualquer aba.';
+        return;
+      }
+      list.innerHTML = savedItems.map((item, idx) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <div class="min-w-0">
+            <div class="font-semibold text-[var(--foreground)] truncate">${item.title}</div>
+            <div class="text-[var(--muted-foreground)]">${item.detail}</div>
+          </div>
+          <button data-remove="${idx}" class="text-xs px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--error)] hover:text-[var(--error)] shrink-0">Remover</button>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          savedItems.splice(Number(btn.dataset.remove), 1);
+          localStorage.setItem('calc_enf_saved', JSON.stringify(savedItems));
+          renderSaved();
+        });
+      });
+    }
+
+    document.getElementById('saveDripBtn').addEventListener('click', () => {
+      const v = dripVolume.value;
+      const t = dripTime.value;
+      const u = dripUnit === 'h' ? 'h' : 'min';
+      const macro = document.getElementById('resMacro').textContent;
+      const micro = document.getElementById('resMicro').textContent;
+      savedItems.unshift({
+        title: `Gotejamento: ${v} mL em ${t} ${u}`,
+        detail: `${macro} gts/min • ${micro} mgts/min`
+      });
+      localStorage.setItem('calc_enf_saved', JSON.stringify(savedItems));
+      renderSaved();
+      const btn = document.getElementById('saveDripBtn');
+      const old = btn.textContent;
+      btn.textContent = '✓ Salvo nos favoritos!';
+      setTimeout(() => btn.textContent = old, 1400);
+    });
+
+    document.getElementById('saveDilBtn').addEventListener('click', () => {
+      const pm = `${dilPM.value} ${dilPMUnit.value}`;
+      const disp = `${dilDisp.value} ${dilDispUnit.value}`;
+      const vol = `${dilVol.value} mL`;
+      const res = document.getElementById('resDilVol').textContent;
+      if (res === '—') return;
+      savedItems.unshift({
+        title: `Diluição: PM ${pm} (Disp: ${disp} / ${vol})`,
+        detail: `Aspirar ${res} mL`
+      });
+      localStorage.setItem('calc_enf_saved', JSON.stringify(savedItems));
+      renderSaved();
+      const btn = document.getElementById('saveDilBtn');
+      const old = btn.textContent;
+      btn.textContent = '✓ Salvo nos favoritos!';
+      setTimeout(() => btn.textContent = old, 1400);
+    });
+
+    document.getElementById('clearSavedBtn').addEventListener('click', () => {
+      savedItems = [];
+      localStorage.setItem('calc_enf_saved', JSON.stringify(savedItems));
+      renderSaved();
+    });
+
+    // Init
+    updateExamModeUI();
+    calcDrip();
+    calcDil();
+    calcRedil();
+    renderSaved();
+  </script>
+</body>
+</html>
