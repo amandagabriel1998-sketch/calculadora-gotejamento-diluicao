@@ -4,31 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Calculadora de Gotejamento e Diluição — Modo Prova</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --background: #f8fafc;
+      --background: #f4f6fc;
       --card: #ffffff;
-      --border: #e2e8f0;
-      --foreground: #0f172a;
-      --muted-foreground: #64748b;
-      --primary: #0284c7;
+      --border: #d8dff0;
+      --foreground: #050a30;
+      --text-strong: #000000;
+      --muted-foreground: #2e365c;
+      --primary: #050a30;
       --primary-foreground: #ffffff;
+      --accent: #f7d101;
+      --accent-foreground: #050a30;
       --error: #dc2626;
-      --warning: #d97706;
+      --warning: #b45309;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --background: #0f172a;
-        --card: #1e293b;
-        --border: #334155;
-        --foreground: #f8fafc;
-        --muted-foreground: #94a3b8;
-        --primary: #38bdf8;
-        --primary-foreground: #0f172a;
-        --error: #f87171;
-        --warning: #fbbf24;
-      }
+    body {
+      font-family: 'Open Sans', Arial, sans-serif;
     }
     @keyframes drip {
       0% { transform: translateY(-6px) scale(0.8); opacity: 0; }
@@ -45,11 +41,11 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div class="max-w-4xl mx-auto px-4 py-5 space-y-5">
     <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b-2 border-[var(--accent)]">
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold shrink-0">Rx</span>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">Calculadora de Gotejamento e Diluição</h1>
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--accent)] text-[var(--accent-foreground)] text-sm font-extrabold shrink-0">Rx</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--text-strong)] truncate">Calculadora de Gotejamento e Diluição</h1>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">
           Macrogotas, microgotas, regra de três e rediluição — ideal para estudar e salvar nos favoritos.
@@ -172,13 +168,13 @@
       </div>
 
       <!-- Modo Prova Card (Gotejamento) -->
-      <div id="examDripBox" class="bg-[var(--card)] border border-[var(--primary)]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div id="examDripBox" class="bg-[var(--card)] border border-[var(--border)] border-l-4 border-l-[var(--accent)] rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold flex items-center gap-2">
-            <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--accent)] border border-[var(--primary)]"></span>
             Modo Prova — Passo a Passo do Gotejamento
           </h3>
-          <span id="examDripBadge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Fórmula em horas</span>
+          <span id="examDripBadge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold">Fórmula em horas</span>
         </div>
         <div id="examDripSteps" class="space-y-3 text-xs leading-relaxed"></div>
       </div>
@@ -258,13 +254,13 @@
       </div>
 
       <!-- Modo Prova Card (Diluição) -->
-      <div id="examDilBox" class="bg-[var(--card)] border border-[var(--primary)]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div id="examDilBox" class="bg-[var(--card)] border border-[var(--border)] border-l-4 border-l-[var(--accent)] rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold flex items-center gap-2">
-            <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--accent)] border border-[var(--primary)]"></span>
             Modo Prova — Passo a Passo da Regra de Três
           </h3>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Multiplicação cruzada</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold">Multiplicação cruzada</span>
         </div>
         <div id="examDilSteps" class="space-y-3 text-xs leading-relaxed"></div>
       </div>
@@ -325,13 +321,13 @@
       </div>
 
       <!-- Modo Prova Card (Rediluição) -->
-      <div id="examRedilBox" class="bg-[var(--card)] border border-[var(--primary)]/40 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div id="examRedilBox" class="bg-[var(--card)] border border-[var(--border)] border-l-4 border-l-[var(--accent)] rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold flex items-center gap-2">
-            <span class="inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--accent)] border border-[var(--primary)]"></span>
             Modo Prova — Passo a Passo da Rediluição
           </h3>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">C₁ · V₁ = C₂ · V₂</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-foreground)] font-semibold">C₁ · V₁ = C₂ · V₂</span>
         </div>
         <div id="examRedilSteps" class="space-y-3 text-xs leading-relaxed"></div>
       </div>
